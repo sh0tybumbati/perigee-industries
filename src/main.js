@@ -16,12 +16,14 @@ const game = new Phaser.Game({
 if (import.meta.env.DEV) window.__perigee = game; // handy for debugging in the console
 
 // Installable and offline-capable in the built game (not in the dev server, where it would cache stale code).
-if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+// The itch.io build (vite --mode itch) leaves it out: there the game runs in a frame and can't be installed.
+if (import.meta.env.PROD && import.meta.env.MODE !== 'itch' && 'serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
 
 // The layout is picked from the screen's shape when the page loads, so a rotation to a different shape reloads it.
-// The game saves on every action and every day, so nothing is lost.
+// The game saves on every action and every day, so nothing is lost. Not in fullscreen, though: a reload drops out of it,
+// so on a very wide screen the Full button would bounce straight back.
 let resizeTimer = 0;
 addEventListener('resize', () => {
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => { const n = sizeFor(innerWidth, innerHeight); if (n.H !== H || Math.abs(n.W - W) > 30) location.reload(); }, 400);
+  resizeTimer = setTimeout(() => { if (document.fullscreenElement) return; const n = sizeFor(innerWidth, innerHeight); if (n.H !== H || Math.abs(n.W - W) > 30) location.reload(); }, 400);
 });

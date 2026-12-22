@@ -1,11 +1,12 @@
 {
   "name": "perigee-industries",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:itch": "vite build --mode itch --outDir dist-itch --emptyOutDir && rm -f dist-itch/sw.js perigee-industries-itch.zip && cd dist-itch && python3 -m zipfile -c ../perigee-industries-itch.zip *",
     "preview": "vite preview",
     "test": "node --test",
     "bot:pacing": "node tools/pacing-bot.mjs",

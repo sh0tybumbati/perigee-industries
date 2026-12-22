@@ -673,28 +673,34 @@ export class OpsScene extends Phaser.Scene {
   }
 
   renderMapTabs(s, ui) {
+    // The row ends where the Split, Map and Dock buttons start. With several bases the planet tabs give up some width,
+    // and the bases share what is left.
+    const count = sim.basesOf(s, 'moon').length + sim.basesOf(s, 'mars').length;
+    const slot = count > 2 && this.view !== 'map' ? 70 : 88;
+    const end = MAP.x + MAP.w - 152;
+    const baseSlot = Math.min(110, Math.floor((end - 20 - 3 * slot) / Math.max(1, count)));
     Object.entries(BODIES).forEach(([id, b], i) => {
       const on = this.map.bodyId === id;
       const inbound = sim.activeTrips(s).filter((t) => DESTINATIONS[t.dest].body === id && id !== 'earth').length;
-      ui.button(20 + i * 88, 63, 82, 24, inbound ? `${b.name} · ${inbound}` : b.name, () => { this.forceCloseBase(); this.map.setBody(id); }, {
+      ui.button(20 + i * slot, 63, slot - 6, 24, inbound ? `${b.name} · ${inbound}` : b.name, () => { this.forceCloseBase(); this.map.setBody(id); }, {
         size: 12, fill: on && this.baseView === 'closed' ? COL.btnOn : COL.btn, stroke: on && this.baseView === 'closed' ? COL.good : COL.accent,
       });
     });
-    let bx = 20 + 3 * 88;
+    let bx = 20 + 3 * slot;
     for (const body of ['moon', 'mars']) {
       const bases = sim.basesOf(s, body);
       bases.forEach((base, i) => {
         const open = this.baseView !== 'closed' && this.baseBody === body && this.activeBase() === base;
         const pending = base.pending.length;
         const name = bases.length > 1 ? `${DESTINATIONS[base.site].name.replace(/^(Mare|Oceanus) /, '').replace(/ Crater$/, '').slice(0, 11)}` : body === 'mars' ? 'Mars base' : 'Moon base';
-        ui.button(bx, 63, 104, 24, pending ? `${name} · ${pending}` : name, () => (open ? this.closeBase() : (this.baseView !== 'closed' && this.forceCloseBase(), this.openBase(body, i ? base.site : null))), {
-          size: 12, fill: open ? COL.btnOn : pending ? 0x5a3a12 : COL.btn, stroke: open ? COL.good : pending ? COL.warn : COL.accent,
+        ui.button(bx, 63, baseSlot - 6, 24, name, () => (open ? this.closeBase() : (this.baseView !== 'closed' && this.forceCloseBase(), this.openBase(body, i ? base.site : null))), {
+          size: 12, fit: pending ? ` · ${pending}` : '', fill: open ? COL.btnOn : pending ? 0x5a3a12 : COL.btn, stroke: open ? COL.good : pending ? COL.warn : COL.accent,
           hint: `Zoom into the base at ${DESTINATIONS[base.site].name}.`,
         });
-        bx += 110;
+        bx += baseSlot;
       });
     }
-    if (this.view === 'map') ui.label(MAP.x + MAP.w - 170, 69, 'Drag to rotate  ·  click an orbit or pin', { size: 11, color: COL.dimText, right: true });
+    if (this.view === 'map' && bx < end - 230) ui.label(MAP.x + MAP.w - 170, 69, 'Drag to rotate  ·  click an orbit or pin', { size: 11, color: COL.dimText, right: true });
   }
 
   // Split, Map or Dock: which panel gets the screen. In dock view there is no map tab row, so the buttons sit in the free margin.

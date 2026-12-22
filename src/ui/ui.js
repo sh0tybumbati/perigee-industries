@@ -60,6 +60,11 @@ export class UI {
     const t = this.scene.add.text(x + w / 2, y + h / 2, label, {
       fontFamily: FONT, fontSize: fs(o.size), fontStyle: 'bold', color: enabled ? '#eaf6ff' : '#566380',
     }).setOrigin(0.5);
+    // fit: shorten the label with an ellipsis until it fits, keeping the fit text (such as a count) at the end
+    if (o.fit != null) {
+      t.setText(label + o.fit);
+      for (let n = label.length - 1; n > 0 && t.width > w - 6; n--) t.setText(`${label.slice(0, n).trimEnd()}…${o.fit}`);
+    }
     if (enabled) {
       r.setInteractive({ useHandCursor: true })
         .on('pointerup', () => this.tap(cb, o.hint))
