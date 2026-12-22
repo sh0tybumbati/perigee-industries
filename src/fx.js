@@ -30,12 +30,15 @@ export class FX {
   toast(msg, kind = 'info') {
     const s = this.scene;
     const c = KIND_COL[kind] ?? COL.accent;
-    const w = 360;
+    const w = Math.min(360, Math.max(220, this.map.w - 28));
     const label = msg.length > 62 ? `${msg.slice(0, 60)}…` : msg;
-    const bg = s.add.rectangle(0, 0, w, 24, 0x0b1220, 0.92).setOrigin(0).setStrokeStyle(1, c);
-    const bar = s.add.rectangle(0, 0, 4, 24, c).setOrigin(0);
-    const t = s.add.text(12, 5, label, { fontFamily: FONT, fontSize: 12, color: '#eaf6ff' });
-    const box = s.add.container(this.map.x + 8, this.map.y + 8, [bg, bar, t]).setDepth(DEPTH).setAlpha(0);
+    const bg = s.add.graphics();
+    bg.fillStyle(0x080e1c, 0.92).fillRoundedRect(0, 0, w, 28, 8);
+    bg.lineStyle(1, c, 0.7).strokeRoundedRect(0.5, 0.5, w - 1, 27, 8);
+    bg.fillStyle(c, 1).fillRoundedRect(0, 0, 4, 28, { tl: 8, bl: 8, tr: 0, br: 0 });
+    const t = s.add.text(12, 7, label, { fontFamily: FONT, fontSize: 12, color: '#eaf6ff' });
+    const topY = this.map.y + (s.s?.farFlown ? 126 : 66);
+    const box = s.add.container(this.map.x + 12, topY, [bg, t]).setDepth(DEPTH).setAlpha(0);
     this.toasts.unshift(box);
     if (this.toasts.length > 4) this.dismiss(this.toasts[this.toasts.length - 1]);
     this.layoutToasts();
@@ -51,7 +54,8 @@ export class FX {
   }
 
   layoutToasts() {
-    this.toasts.forEach((b, i) => this.scene.tweens.add({ targets: b, y: this.map.y + 8 + i * 28, duration: 140 }));
+    const topY = this.map.y + (this.scene.s?.farFlown ? 126 : 66);
+    this.toasts.forEach((b, i) => this.scene.tweens.add({ targets: b, y: topY + i * 32, duration: 140 }));
   }
 
   // ---- milestone banner -----------------------------------------------------
@@ -65,10 +69,12 @@ export class FX {
     const { title, text, date } = this.bannerQueue.shift();
     this.bannerBusy = true;
     const s = this.scene;
-    const w = 460;
-    const y = this.map.y + 190;
-    const bg = s.add.rectangle(0, 0, w, 78, 0x0b1220, 0.96).setStrokeStyle(2, 0xffd166);
-    const top = s.add.text(0, -28, `MILESTONE  ·  ${date}`, { fontFamily: FONT, fontSize: 11, color: '#ffd166', fontStyle: 'bold' }).setOrigin(0.5);
+    const w = Math.min(460, Math.max(280, this.map.w - 32));
+    const y = this.map.y + 185;
+    const bg = s.add.graphics();
+    bg.fillStyle(0x080e1c, 0.95).fillRoundedRect(-w / 2, -40, w, 80, 12);
+    bg.lineStyle(1.5, 0xfbbf24, 0.85).strokeRoundedRect(-w / 2 + 0.5, -39.5, w - 1, 79, 12);
+    const top = s.add.text(0, -28, `MILESTONE  ·  ${date}`, { fontFamily: FONT, fontSize: 11, color: '#fbbf24', fontStyle: 'bold' }).setOrigin(0.5);
     const head = s.add.text(0, -6, title, { fontFamily: FONT, fontSize: 22, color: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5);
     const sub = s.add.text(0, 20, text.length > 70 ? `${text.slice(0, 68)}…` : text, { fontFamily: FONT, fontSize: 12, color: COL.dimText }).setOrigin(0.5);
     const box = s.add.container(this.cx, y - 30, [bg, top, head, sub]).setDepth(DEPTH + 2).setAlpha(0);

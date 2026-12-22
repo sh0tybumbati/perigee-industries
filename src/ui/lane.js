@@ -7,7 +7,8 @@ import { COL, FONT } from './ui.js';
 export const ROLE_COLOR = { payload: COL.accent, tanker: COL.warn, depot: COL.violet, module: COL.violet, hop: COL.good };
 const BODY_COL = { earth: 0x3a78c4, moon: 0xb5b5b5, mars: 0xc4683a };
 const BODY_R = { earth: 9, moon: 6, mars: 8 };
-const H = 60;
+const H = 52;
+const TOP_OFFSET = 64;
 
 // Persistent drawing so in-transit flights glide between daily ticks.
 export class Lane {
@@ -19,12 +20,13 @@ export class Lane {
     this.names = Object.keys(BODIES).map((id) => scene.add.text(0, 0, BODIES[id].name, { fontFamily: FONT, fontSize: 11, color: COL.dimText }).setOrigin(0.5, 0).setDepth(8));
   }
 
-  get y() { return this.rect.y + 6 + 36; }
+  get y() { return this.rect.y + TOP_OFFSET + 31; }
   bodyX(body, p = 1) {
     const { x, w } = this.rect;
-    const e = x + 56;
-    const m = x + 56 + (w - 112) * 0.34;
-    const r = x + w - 56;
+    const pad = Math.min(64, Math.max(36, w * 0.1));
+    const e = x + pad;
+    const m = x + pad + (w - pad * 2) * 0.34;
+    const r = x + w - pad;
     const at = { earth: e, moon: m, mars: r };
     return at.earth + (at[body] - at.earth) * p;
   }
@@ -32,17 +34,17 @@ export class Lane {
   update(s, dayFrac, visible = true) {
     const g = this.g;
     g.clear();
-    const show = visible && s.farFlown;
+    const show = visible && s.farFlown && this.rect.w > 260;
     this.names.forEach((t) => t.setVisible(show));
     if (!show) { this.texts.forEach((t) => t.setVisible(false)); return; }
     const { x, y: top, w } = this.rect;
     const y = this.y;
-    g.fillStyle(COL.panel, 0.55).fillRoundedRect(x + 8, top + 6, w - 16, H, 4);
-    g.lineStyle(1, COL.line).strokeRoundedRect(x + 8.5, top + 6.5, w - 17, H, 4);
-    g.lineStyle(1, COL.line, 1).lineBetween(this.bodyX('moon', 0), y, this.bodyX('mars'), y);
+    g.fillStyle(0x080e1c, 0.72).fillRoundedRect(x + 12, top + TOP_OFFSET, w - 24, H, 10);
+    g.lineStyle(1, 0x263854, 0.9).strokeRoundedRect(x + 12.5, top + TOP_OFFSET + 0.5, w - 25, H, 10);
+    g.lineStyle(1, 0x2c4263, 0.9).lineBetween(this.bodyX('moon', 0), y, this.bodyX('mars'), y);
     ['earth', 'moon', 'mars'].forEach((b, i) => {
       g.fillStyle(BODY_COL[b]).fillCircle(this.bodyX(b), y, BODY_R[b]);
-      this.names[i].setPosition(this.bodyX(b), y + 11);
+      this.names[i].setPosition(this.bodyX(b), y + 9);
     });
 
     // History: finished and lost trips to other bodies as faded dashed arcs.

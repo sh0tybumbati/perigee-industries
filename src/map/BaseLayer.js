@@ -79,10 +79,21 @@ export class BaseLayer {
   resize() {
     const { rect } = this;
     this.ox = rect.x + Math.floor((rect.w - BASE_W * T) / 2);
-    this.oy = rect.y + Math.floor((rect.h - BASE_H * T) / 2);
-    this.zone.setSize(rect.w, rect.h);
+    this.oy = rect.y + Math.floor((rect.h - BASE_H * T) / 2) + 18;
+    this.terrain.setPosition(rect.x, rect.y);
+    this.zone.setPosition(rect.x, rect.y).setSize(rect.w, rect.h);
     this.zone.input.hitArea.setSize(rect.w, rect.h);
     this.terrainKey = null;
+    if (this.shown) {
+      const base = this.getBase();
+      if (base) {
+        const key = `terrain-${base.site}`;
+        if (this.scene.textures.exists(key)) this.scene.textures.remove(key);
+        this.scene.textures.addCanvas(key, makeTerrain(base.site, Math.max(64, Math.round(rect.w)), Math.max(64, Math.round(rect.h))));
+        this.terrain.setTexture(key).setVisible(true);
+        this.terrainKey = base.site;
+      }
+    }
   }
 
   show() {
@@ -270,10 +281,8 @@ export class BaseLayer {
       }
     }
 
-    // Labels
-    const site = DESTINATIONS[base.site].name;
-    this.label(0, `${site}  ·  top-down base view${base.storm ? `  ·  DUST STORM (${base.storm.daysLeft} days)` : ''}`, this.rect.x + 12, this.rect.y + 8, '#e6f3ff');
-    this.labels.forEach((l, i) => l.setVisible(i < 1));
+    // Labels (base header badge is rendered cleanly by the Orbital Glass HUD so it never collides with the transit lane)
+    this.labels.forEach((l) => l.setVisible(false));
   }
 
   label(i, text, x, y, color) {

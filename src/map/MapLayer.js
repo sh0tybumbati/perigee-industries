@@ -89,17 +89,23 @@ export class MapLayer {
     this.clip.fillStyle(0xffffff).fillRect(rect.x, rect.y, rect.w, rect.h);
     this.mask = this.clip.createGeometryMask();
     this.g.setMask(this.mask);
+    for (const p of [...Object.values(this.pins ?? {}), ...Object.values(this.sitePins ?? {})]) {
+      p.dot.setMask(this.mask);
+      p.label.setMask(this.mask);
+    }
   }
 
   // The panel (the shared rect) changed size: rebuild the render target, texture, mask and hit zone.
   resize() {
     const { rect } = this;
-    this.globe.resize(rect.w, rect.h);
+    const w = Math.max(64, Math.round(rect.w));
+    const h = Math.max(64, Math.round(rect.h));
+    this.globe.resize(w, h);
     this.scene.textures.remove('globe');
     this.tex = this.scene.textures.addCanvas('globe', this.globe.view);
-    this.image.setTexture('globe');
-    this.zone.setSize(rect.w, rect.h);
-    this.zone.input.hitArea.setSize(rect.w, rect.h);
+    this.image.setPosition(rect.x, rect.y).setTexture('globe');
+    this.zone.setPosition(rect.x, rect.y).setSize(w, h);
+    this.zone.input.hitArea.setSize(w, h);
     this.clipTo(rect);
   }
 

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#05070d" />
+  <meta name="theme-color" content="#050811" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
@@ -13,18 +13,57 @@
   <meta name="apple-mobile-web-app-title" content="Perigee" />
   <title>Perigee Industries</title>
   <style>
-    html, body { margin: 0; height: 100%; background: #05070d; }
-    html, body { overscroll-behavior: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
-    #game { width: 100%; height: 100%; }
-    #game canvas { touch-action: none; }
-    #rotate { display: none; position: fixed; inset: 0; z-index: 10; align-items: center; justify-content: center; flex-direction: column; gap: 12px;
-      background: #05070d; color: #7d8cab; font: 16px system-ui, sans-serif; text-align: center; padding: 24px; }
-    #rotate b { color: #4fd1ff; font-size: 20px; }
-    @media (orientation: portrait) and (max-width: 900px) { #rotate { display: flex; } }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 38% 50%, #0d1d38 0%, #050811 64%, #03050a 100%);
+      overscroll-behavior: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      color: #e6eefb;
+    }
+    #game {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    #game canvas {
+      display: block;
+      touch-action: none;
+    }
+    #hud {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+    }
+    #rotate {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 12px;
+      background: #050811;
+      color: #94a3b8;
+      font: 16px system-ui, sans-serif;
+      text-align: center;
+      padding: 24px;
+    }
+    #rotate b { color: #38bdf8; font-size: 20px; letter-spacing: 1.5px; }
+    @media (orientation: portrait) and (max-width: 720px) { #rotate { display: flex; } }
   </style>
 </head>
 <body>
   <div id="game"></div>
+  <div id="hud"></div>
   <div id="rotate"><b>PERIGEE INDUSTRIES</b>Rotate your phone to landscape to play.</div>
   <script type="module" src="/src/main.js"></script>
 </body>

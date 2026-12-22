@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { makeEarth, makeMoon, makeMars } from './textures.js';
 
-export const CAM_DIST = 3.6; // default camera distance in planet radii
+export const CAM_DIST = 4.05; // default camera distance in planet radii
 export const FOV = 38;
 const DEG = Math.PI / 180;
 const X = new THREE.Vector3(1, 0, 0);

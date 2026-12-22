@@ -1,0 +1,839 @@
+/* Orbital Glass HUD — translucent aerospace glassmorphism floating over the full-bleed 3D canvas */
+
+:root {
+  --og-bg: #050811;
+  --og-glass: rgba(8, 14, 28, 0.80);
+  --og-glass-strong: rgba(9, 15, 30, 0.88);
+  --og-glass-soft: rgba(15, 23, 42, 0.56);
+  --og-border: rgba(148, 163, 184, 0.17);
+  --og-border-hi: rgba(56, 189, 248, 0.48);
+  --og-text: #eaf2ff;
+  --og-muted: #94a3b8;
+  --og-dim: #64748b;
+  --og-cyan: #38bdf8;
+  --og-green: #4ade80;
+  --og-amber: #fbbf24;
+  --og-red: #fb7185;
+  --og-violet: #a78bfa;
+  --og-radius: 12px;
+  --og-rail-w: 66px;
+  --og-drawer-w: 412px;
+  --og-gap: 12px;
+  --og-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.og-root {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  color: var(--og-text);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.og-mono {
+  font-family: var(--og-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.og-glass {
+  background: var(--og-glass);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--og-border);
+  box-shadow: 0 12px 32px rgba(2, 6, 23, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  pointer-events: auto;
+}
+
+/* ---- Left Floating Navigation Rail -------------------------------------------------- */
+.og-rail {
+  position: fixed;
+  left: var(--og-gap);
+  top: var(--og-gap);
+  bottom: var(--og-gap);
+  width: var(--og-rail-w);
+  border-radius: 14px;
+  padding: 8px 6px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  z-index: 30;
+}
+
+.og-rail-group {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+}
+
+.og-rail-div {
+  width: 28px;
+  height: 1px;
+  background: rgba(148, 163, 184, 0.14);
+  margin: 2px 0;
+}
+
+.og-nav-btn {
+  position: relative;
+  width: 54px;
+  padding: 6px 2px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--og-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  font-family: inherit;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.og-nav-btn svg {
+  width: 17px;
+  height: 17px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.og-nav-btn:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--og-text);
+}
+
+.og-nav-btn.on {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(56, 189, 248, 0.5);
+  color: #e0f2fe;
+}
+
+.og-nav-btn.nudge {
+  background: rgba(251, 191, 36, 0.16);
+  border-color: rgba(251, 191, 36, 0.7);
+  color: #fde68a;
+  animation: og-pulse 1.5s infinite;
+}
+
+@keyframes og-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.45); }
+  50% { box-shadow: 0 0 0 5px rgba(251, 191, 36, 0); }
+}
+
+.og-nav-dot {
+  position: absolute;
+  top: 5px;
+  right: 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--og-amber);
+  box-shadow: 0 0 6px var(--og-amber);
+}
+
+/* ---- Top Floating Telemetry Pill ---------------------------------------------------- */
+.og-top-bar {
+  position: fixed;
+  top: var(--og-gap);
+  left: calc(var(--og-rail-w) + var(--og-gap) * 2);
+  right: calc(var(--og-drawer-w) + var(--og-gap) * 2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  z-index: 28;
+  pointer-events: none;
+}
+
+.og-root.map-only .og-top-bar {
+  right: var(--og-gap);
+}
+
+.og-top-pill {
+  border-radius: 99px;
+  padding: 4px 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: nowrap;
+}
+
+.og-brand {
+  font-weight: 800;
+  font-size: 10.5px;
+  letter-spacing: 1.4px;
+  color: var(--og-cyan);
+  white-space: nowrap;
+}
+
+.og-vsep {
+  width: 1px;
+  height: 15px;
+  background: rgba(148, 163, 184, 0.2);
+  flex-shrink: 0;
+}
+
+.og-date {
+  font-size: 11px;
+  color: #cbd5e1;
+  white-space: nowrap;
+}
+
+.og-cash {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--og-green);
+  white-space: nowrap;
+}
+
+.og-spark {
+  display: flex;
+  align-items: center;
+  opacity: 0.95;
+}
+
+.og-net-wrap {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+
+.og-net {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--og-text);
+}
+
+.og-runway {
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.og-controls-pill {
+  border-radius: 99px;
+  padding: 4px 5px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.og-chip-btn {
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--og-muted);
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 4px 6px;
+  border-radius: 99px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 120ms ease;
+}
+
+.og-chip-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--og-text);
+}
+
+.og-chip-btn.on {
+  background: rgba(56, 189, 248, 0.22);
+  border-color: rgba(56, 189, 248, 0.6);
+  color: #f0f9ff;
+}
+
+.og-chip-btn.good {
+  background: rgba(74, 222, 128, 0.18);
+  border-color: rgba(74, 222, 128, 0.55);
+  color: #dcfce7;
+}
+
+.og-chip-btn.warn {
+  background: rgba(251, 191, 36, 0.2);
+  border-color: rgba(251, 191, 36, 0.6);
+  color: #fef3c7;
+}
+
+.og-chip-btn.bad {
+  background: rgba(251, 113, 133, 0.22);
+  border-color: rgba(251, 113, 133, 0.65);
+  color: #ffe4e6;
+}
+
+/* ---- Bottom Floating Planet & Goal Bar ---------------------------------------------- */
+.og-bottom-bar {
+  position: fixed;
+  bottom: var(--og-gap);
+  left: calc(var(--og-rail-w) + var(--og-gap) * 2);
+  right: calc(var(--og-drawer-w) + var(--og-gap) * 2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  z-index: 28;
+  pointer-events: none;
+}
+
+.og-root.map-only .og-bottom-bar {
+  right: var(--og-gap);
+}
+
+.og-body-pills {
+  border-radius: 99px;
+  padding: 4px 6px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.og-goal-pill {
+  border-radius: 99px;
+  padding: 6px 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  color: #dbeafe;
+  font-family: inherit;
+  font-size: 11px;
+  max-width: 420px;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+
+.og-goal-pill:hover, .og-goal-pill.on {
+  border-color: rgba(251, 191, 36, 0.65);
+  background: rgba(15, 23, 42, 0.92);
+}
+
+.og-goal-tag {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.9px;
+  color: var(--og-amber);
+  flex-shrink: 0;
+}
+
+.og-goal-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- Floating Base Header, Site Scene, Coach, Hint ---------------------------------- */
+.og-base-banner {
+  position: fixed;
+  top: 64px;
+  left: calc(var(--og-rail-w) + var(--og-gap) * 2);
+  border-radius: 99px;
+  padding: 5px 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  z-index: 26;
+}
+
+.og-base-banner.below-lane {
+  top: 124px;
+}
+
+.og-site-scene {
+  position: fixed;
+  bottom: 58px;
+  left: calc(var(--og-rail-w) + var(--og-gap) * 2);
+  border-radius: var(--og-radius);
+  padding: 8px 10px 6px;
+  z-index: 26;
+}
+
+.og-coach {
+  position: fixed;
+  top: 66px;
+  left: calc(var(--og-rail-w) + var(--og-gap) * 2);
+  width: 310px;
+  border-radius: var(--og-radius);
+  padding: 11px 13px;
+  border-color: rgba(251, 191, 36, 0.65);
+  z-index: 29;
+}
+
+.og-coach.below-lane { top: 126px; }
+
+.og-coach-step {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: var(--og-amber);
+  margin-bottom: 3px;
+}
+
+.og-coach-title {
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.og-coach-text {
+  font-size: 11.5px;
+  color: #cbd5e1;
+  margin-bottom: 8px;
+}
+
+.og-hint {
+  position: fixed;
+  bottom: 56px;
+  left: calc(var(--og-rail-w) + var(--og-gap) * 2);
+  max-width: 520px;
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 11px;
+  color: #bae6fd;
+  border-color: rgba(56, 189, 248, 0.35);
+  z-index: 27;
+  pointer-events: none;
+}
+
+.og-hint:empty { display: none; }
+
+/* ---- Right Floating Glass Drawer ---------------------------------------------------- */
+.og-drawer {
+  position: fixed;
+  right: var(--og-gap);
+  top: var(--og-gap);
+  bottom: var(--og-gap);
+  width: var(--og-drawer-w);
+  border-radius: 14px;
+  background: var(--og-glass-strong);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  z-index: 30;
+}
+
+.og-root.map-only .og-drawer {
+  display: none;
+}
+
+.og-drawer-head {
+  padding: 12px 14px 10px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.og-drawer-kicker {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 1.1px;
+  text-transform: uppercase;
+  color: var(--og-cyan);
+  margin-bottom: 2px;
+}
+
+.og-drawer-title {
+  font-size: 16px;
+  font-weight: 800;
+  margin: 0;
+  color: #f8fafc;
+  letter-spacing: -0.2px;
+}
+
+.og-drawer-sub {
+  font-size: 11px;
+  color: var(--og-muted);
+  margin-top: 2px;
+}
+
+.og-drawer-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 11px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.28) transparent;
+}
+
+.og-drawer-body::-webkit-scrollbar { width: 5px; }
+.og-drawer-body::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.28); border-radius: 99px; }
+
+.og-drawer-foot {
+  padding: 10px 14px 12px;
+  border-top: 1px solid rgba(148, 163, 184, 0.15);
+  background: rgba(5, 10, 22, 0.72);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* ---- Reusable Orbital Glass Elements ------------------------------------------------ */
+.og-sec {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--og-cyan);
+}
+
+.og-sec-sub {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--og-muted);
+}
+
+.og-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 99px;
+  font-size: 10px;
+  font-weight: 700;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: #7dd3fc;
+  white-space: nowrap;
+}
+
+.og-badge.good { background: rgba(74, 222, 128, 0.14); border-color: rgba(74, 222, 128, 0.4); color: #86efac; }
+.og-badge.warn { background: rgba(251, 191, 36, 0.14); border-color: rgba(251, 191, 36, 0.4); color: #fde68a; }
+.og-badge.bad { background: rgba(251, 113, 133, 0.14); border-color: rgba(251, 113, 133, 0.4); color: #fecdd3; }
+.og-badge.dim { background: rgba(148, 163, 184, 0.1); border-color: rgba(148, 163, 184, 0.22); color: #94a3b8; }
+
+.og-card {
+  background: var(--og-glass-soft);
+  border: 1px solid rgba(148, 163, 184, 0.15);
+  border-radius: 10px;
+  padding: 9px 10px;
+}
+
+.og-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.og-row {
+  width: 100%;
+  text-align: left;
+  font-family: inherit;
+  color: var(--og-text);
+  background: rgba(255, 255, 255, 0.032);
+  border: 1px solid rgba(148, 163, 184, 0.13);
+  border-radius: 9px;
+  padding: 7px 9px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  transition: background 110ms ease, border-color 110ms ease;
+}
+
+.og-row.click { cursor: pointer; }
+.og-row.click:hover { background: rgba(56, 189, 248, 0.09); border-color: rgba(56, 189, 248, 0.35); }
+.og-row.on { background: rgba(56, 189, 248, 0.15); border-color: rgba(56, 189, 248, 0.55); }
+.og-row.done { background: rgba(74, 222, 128, 0.08); border-color: rgba(74, 222, 128, 0.28); }
+.og-row.warn { background: rgba(251, 191, 36, 0.08); border-color: rgba(251, 191, 36, 0.38); }
+.og-row.dim { opacity: 0.68; }
+
+.og-btn {
+  border: 1px solid rgba(56, 189, 248, 0.36);
+  background: rgba(14, 42, 74, 0.72);
+  color: #e0f2fe;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+  transition: all 110ms ease;
+}
+
+.og-btn:hover:not(:disabled) { background: rgba(24, 68, 114, 0.9); border-color: rgba(56, 189, 248, 0.7); }
+.og-btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: rgba(148, 163, 184, 0.18); background: rgba(15, 23, 42, 0.5); color: var(--og-dim); }
+.og-btn.on { background: rgba(16, 185, 129, 0.24); border-color: rgba(74, 222, 128, 0.65); color: #dcfce7; }
+.og-btn.warn { background: rgba(245, 158, 11, 0.22); border-color: rgba(251, 191, 36, 0.65); color: #fef3c7; }
+.og-btn.danger { background: rgba(225, 29, 72, 0.24); border-color: rgba(251, 113, 133, 0.65); color: #ffe4e6; }
+.og-btn.sm { padding: 3px 7px; font-size: 10.5px; border-radius: 6px; }
+
+.og-cta {
+  width: 100%;
+  border: 0;
+  border-radius: 9px;
+  padding: 10px 12px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.35px;
+  cursor: pointer;
+  transition: filter 120ms ease, transform 90ms ease;
+}
+
+.og-cta:hover:not(:disabled) { filter: brightness(1.08); }
+.og-cta:active:not(:disabled) { transform: translateY(1px); }
+.og-cta.lock { background: linear-gradient(90deg, #0ea5e9, #10b981); color: #031521; }
+.og-cta.launch { background: linear-gradient(90deg, #f97316, #ef4444); color: #fff7ed; }
+.og-cta:disabled { background: rgba(30, 41, 59, 0.72); color: #64748b; border: 1px solid rgba(148, 163, 184, 0.16); cursor: not-allowed; font-size: 11.5px; font-weight: 700; }
+
+.og-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.og-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 160ms ease;
+}
+
+.og-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.og-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.og-flex-wrap { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.og-flex-between { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+
+/* ---- Signature Mission Fairing Box & Vehicle Cards ---------------------------------- */
+.og-veh-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  gap: 6px;
+}
+
+.og-veh-card {
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  background: rgba(255, 255, 255, 0.035);
+  border-radius: 9px;
+  padding: 6px 8px;
+  color: var(--og-text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  transition: all 120ms ease;
+}
+
+.og-veh-card:hover { background: rgba(56, 189, 248, 0.1); border-color: rgba(56, 189, 248, 0.4); }
+.og-veh-card.on { background: rgba(16, 185, 129, 0.15); border-color: rgba(74, 222, 128, 0.6); }
+
+.og-fairing {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  background: rgba(3, 7, 18, 0.56);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+
+.og-fairing-bars {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.og-site-letter {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  font-size: 10.5px;
+  font-weight: 800;
+  border: 1px solid currentColor;
+  background: rgba(5, 8, 17, 0.7);
+  flex-shrink: 0;
+}
+
+.og-receipt {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11px;
+}
+
+.og-receipt-row {
+  display: flex;
+  justify-content: space-between;
+  color: var(--og-muted);
+}
+
+.og-receipt-row.total {
+  color: var(--og-text);
+  font-weight: 700;
+  padding-top: 3px;
+  border-top: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+/* ---- Depot Segmented Tank Gauge ----------------------------------------------------- */
+.og-depot-gauge {
+  position: relative;
+  height: 28px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  overflow: hidden;
+}
+
+.og-depot-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #0284c7, #38bdf8);
+  transition: width 200ms ease;
+}
+
+.og-depot-fill.low { background: linear-gradient(90deg, #d97706, #fbbf24); }
+
+.og-depot-ticks {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  pointer-events: none;
+}
+
+.og-depot-ticks span { border-right: 1px solid rgba(5, 8, 17, 0.65); }
+.og-depot-ticks span:last-child { border-right: 0; }
+
+.og-depot-target {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 3px;
+  background: var(--og-green);
+  box-shadow: 0 0 8px var(--og-green);
+  pointer-events: none;
+}
+
+/* ---- Modals (Goals & Victory) ------------------------------------------------------- */
+.og-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(3, 6, 14, 0.66);
+  backdrop-filter: blur(6px);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  z-index: 45;
+  pointer-events: auto;
+}
+
+.og-modal {
+  width: min(540px, 94vw);
+  max-height: 86vh;
+  border-radius: 16px;
+  background: rgba(9, 15, 30, 0.96);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.og-modal.victory { border-color: rgba(74, 222, 128, 0.65); width: min(460px, 94vw); }
+
+.og-modal-head {
+  padding: 14px 18px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.og-modal-body {
+  padding: 14px 18px 18px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* ---- Stockpile mini tiles ----------------------------------------------------------- */
+.og-stock-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.og-stock-tile {
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(148, 163, 184, 0.13);
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+
+.og-stock-tile small { display: block; font-size: 9.5px; color: var(--og-muted); }
+.og-stock-tile b { font-size: 13px; color: var(--og-text); }
+
+/* ---- Compact / Phone Landscape Responsiveness --------------------------------------- */
+@media (max-width: 1340px) {
+  .og-spark { display: none; }
+}
+
+@media (max-width: 1040px) {
+  :root {
+    --og-drawer-w: 350px;
+    --og-rail-w: 58px;
+    --og-gap: 8px;
+  }
+}
+
+@media (max-height: 560px) {
+  :root {
+    --og-drawer-w: 344px;
+    --og-rail-w: 54px;
+    --og-gap: 6px;
+  }
+  .og-nav-btn { width: 44px; padding: 4px 1px; font-size: 8.5px; }
+  .og-nav-btn svg { width: 14px; height: 14px; }
+  .og-top-pill { padding: 3px 9px; gap: 7px; }
+  .og-drawer-head { padding: 8px 11px 7px; }
+  .og-drawer-body { padding: 8px 11px; gap: 8px; }
+  .og-drawer-foot { padding: 7px 11px 8px; }
+  .og-site-scene { display: none; }
+}
+
+/* Color helpers */
+.t-cyan { color: var(--og-cyan); }
+.t-green { color: var(--og-green); }
+.t-amber { color: var(--og-amber); }
+.t-red { color: var(--og-red); }
+.t-violet { color: var(--og-violet); }
+.t-muted { color: var(--og-muted); }
+.t-dim { color: var(--og-dim); }
