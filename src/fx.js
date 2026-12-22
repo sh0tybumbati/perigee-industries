@@ -2,7 +2,6 @@
 // They live outside the container that the scene rebuilds on every state change, so they survive re-renders.
 import Phaser from 'phaser';
 import { COL, FONT, hex } from './ui/ui.js';
-import { W, H } from './layout.js';
 import * as audio from './audio.js';
 
 const DEPTH = 500;
@@ -37,8 +36,7 @@ export class FX {
     bg.lineStyle(1, c, 0.7).strokeRoundedRect(0.5, 0.5, w - 1, 27, 8);
     bg.fillStyle(c, 1).fillRoundedRect(0, 0, 4, 28, { tl: 8, bl: 8, tr: 0, br: 0 });
     const t = s.add.text(12, 7, label, { fontFamily: FONT, fontSize: 12, color: '#eaf6ff' });
-    const topY = this.map.y + (s.s?.farFlown ? 126 : 66);
-    const box = s.add.container(this.map.x + 12, topY, [bg, t]).setDepth(DEPTH).setAlpha(0);
+    const box = s.add.container(this.map.x + 12, this.toastY, [bg, t]).setDepth(DEPTH).setAlpha(0);
     this.toasts.unshift(box);
     if (this.toasts.length > 4) this.dismiss(this.toasts[this.toasts.length - 1]);
     this.layoutToasts();
@@ -53,9 +51,11 @@ export class FX {
     this.layoutToasts();
   }
 
+  // Under the top bar, and under the transit lane when it shows.
+  get toastY() { return this.scene.lane.top + (this.scene.laneShown ? 62 : 2); }
+
   layoutToasts() {
-    const topY = this.map.y + (this.scene.s?.farFlown ? 126 : 66);
-    this.toasts.forEach((b, i) => this.scene.tweens.add({ targets: b, y: topY + i * 32, duration: 140 }));
+    this.toasts.forEach((b, i) => this.scene.tweens.add({ targets: b, y: this.toastY + i * 32, duration: 140 }));
   }
 
   // ---- milestone banner -----------------------------------------------------
@@ -206,7 +206,7 @@ export class FX {
     const s = this.scene;
     audio.failure();
     s.cameras.main.shake(520, 0.012);
-    const flash = s.add.rectangle(0, 0, W, H, 0xff3b30, 0.4).setOrigin(0).setDepth(DEPTH + 3);
+    const flash = s.add.rectangle(0, 0, s.scale.width, s.scale.height, 0xff3b30, 0.4).setOrigin(0).setDepth(DEPTH + 3);
     s.tweens.add({ targets: flash, alpha: 0, duration: 700, onComplete: () => flash.destroy() });
     for (let i = 0; i < 30; i++) {
       const a = Math.random() * Math.PI * 2;

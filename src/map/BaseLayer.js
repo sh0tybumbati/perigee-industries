@@ -17,8 +17,9 @@ export class BaseLayer {
   constructor(scene, rect, { getState, getBase, getMode, onTile, onPort, setHint }) {
     this.scene = scene;
     this.rect = rect;
-    this.ox = rect.x + Math.floor((rect.w - BASE_W * T) / 2);
-    this.oy = rect.y + Math.floor((rect.h - BASE_H * T) / 2);
+    this.ox = 0; // the grid is drawn from its own corner at T pixels a tile; place() moves and shrinks it to fit
+    this.oy = 0;
+    this.clear = null; // the part of the panel's height that the HUD bars leave free
     this.getState = getState;
     this.getBase = getBase; // the base on screen: the Moon's or Mars's
     this.getMode = getMode;
@@ -30,30 +31,53 @@ export class BaseLayer {
     this.cursor = null;
     this.container = scene.add.container(0, 0).setVisible(false).setAlpha(0);
     this.terrain = scene.add.image(rect.x, rect.y, '__DEFAULT').setOrigin(0).setVisible(false);
+    this.stormG = scene.add.graphics();
     this.g = scene.add.graphics();
-    this.container.add([this.terrain, this.g]);
+    this.container.add([this.terrain, this.stormG, this.g]);
+    this.place();
     this.labels = [];
     this.zone = scene.add.zone(rect.x, rect.y, rect.w, rect.h).setOrigin(0).setInteractive({ useHandCursor: true });
     this.zone.input.enabled = false;
     this.container.add(this.zone);
-    this.zone.on('pointermove', (p) => { this.cursor = this.tileAt(p.x, p.y); });
+    this.zone.on('pointermove', (p) => { this.cursor = this.tileAt(p.worldX, p.worldY); });
     this.zone.on('pointerout', () => { this.cursor = null; });
     this.zone.on('pointerdown', (p) => {
       if (p.rightButtonDown()) return this.onTile(null, true);
       const mode = this.getMode();
       if (mode.kind === 'duct') {
-        const port = this.portNear(p.x, p.y);
+        const port = this.portNear(p.worldX, p.worldY);
         if (port) this.onPort(port);
         return;
       }
-      const t = this.tileAt(p.x, p.y);
+      const t = this.tileAt(p.worldX, p.worldY);
       if (t) this.onTile(t, false);
     });
   }
 
+  // Centre the grid in the free part of the panel, shrunk when it would not fit (phones and small windows).
+  place() {
+    const { rect } = this;
+    const top = this.clear?.top ?? rect.y;
+    const h = (this.clear?.bottom ?? rect.y + rect.h) - top;
+    const k = Math.max(0.3, Math.min(1, (rect.w - 24) / (BASE_W * T), h / (BASE_H * T)));
+    this.k = k;
+    this.g.setScale(k).setPosition(Math.round(rect.x + (rect.w - BASE_W * T * k) / 2), Math.round(top + (h - BASE_H * T * k) / 2));
+  }
+
+  setClear(top, bottom) {
+    if (this.clear?.top === top && this.clear.bottom === bottom) return;
+    this.clear = { top, bottom };
+    this.place();
+  }
+
+  toGrid(px, py) {
+    return { x: (px - this.g.x) / this.k, y: (py - this.g.y) / this.k };
+  }
+
   tileAt(px, py) {
-    const x = Math.floor((px - this.ox) / T);
-    const y = Math.floor((py - this.oy) / T);
+    const p = this.toGrid(px, py);
+    const x = Math.floor(p.x / T);
+    const y = Math.floor(p.y / T);
     return x >= 0 && y >= 0 && x < BASE_W && y < BASE_H ? { x, y } : null;
   }
 
@@ -64,11 +88,12 @@ export class BaseLayer {
   portNear(px, py) {
     const base = this.getBase();
     let best = null;
-    let bestD = 15;
+    let bestD = 15 / this.k; // a 15 pixel reach on the screen, however small the grid is drawn
+    const p = this.toGrid(px, py);
     for (const m of base.modules) {
       for (const end of [0, 1]) {
         const c = this.center(B.portTile(m, end));
-        const d = Math.hypot(c.x - px, c.y - py);
+        const d = Math.hypot(c.x - p.x, c.y - p.y);
         if (d < bestD) { bestD = d; best = B.portId(m, end); }
       }
     }
@@ -78,8 +103,7 @@ export class BaseLayer {
   // The panel (the shared rect) changed size: recentre the grid and rebuild the terrain on the next show.
   resize() {
     const { rect } = this;
-    this.ox = rect.x + Math.floor((rect.w - BASE_W * T) / 2);
-    this.oy = rect.y + Math.floor((rect.h - BASE_H * T) / 2) + 18;
+    this.place();
     this.terrain.setPosition(rect.x, rect.y);
     this.zone.setPosition(rect.x, rect.y).setSize(rect.w, rect.h);
     this.zone.input.hitArea.setSize(rect.w, rect.h);
@@ -161,7 +185,8 @@ export class BaseLayer {
     const base = this.getBase();
     const g = this.g;
     g.clear();
-    if (base.storm) g.fillStyle(0xc4783a, 0.2 + 0.06 * Math.sin(time / 400)).fillRect(this.rect.x, this.rect.y, this.rect.w, this.rect.h); // dust storm
+    this.stormG.clear();
+    if (base.storm) this.stormG.fillStyle(0xc4783a, 0.2 + 0.06 * Math.sin(time / 400)).fillRect(this.rect.x, this.rect.y, this.rect.w, this.rect.h); // dust storm
     const mode = this.getMode();
     const { byModule } = B.analyze(base);
 

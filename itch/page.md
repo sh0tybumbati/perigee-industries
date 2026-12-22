@@ -23,7 +23,7 @@ Everything here is ready to paste into the itch.io project page.
 - **Inputs:** Mouse, Keyboard, Touchscreen
 - **AI disclosure:** itch asks whether the project uses generative AI, and in what. Answer this one yourself.
 - **Cover image:** `cover.png` (630 × 500)
-- **Screenshots, in order:** `1-contracts.png`, `2-moon-base.png`, `3-mars-base.png`, `4-skylink.png`, `5-research.png`
+- **Screenshots, in order:** the seven in `screenshots/` (`01-earth-mission.png` to `07-mars-base.png`). The numbered images in this folder show the UI from before 0.2.0.
 
 ## Theme
 

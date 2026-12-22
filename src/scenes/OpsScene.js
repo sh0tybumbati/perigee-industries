@@ -6,6 +6,7 @@ import { MapLayer } from '../map/MapLayer.js';
 import { BaseLayer } from '../map/BaseLayer.js';
 import { Lane } from '../ui/lane.js';
 import { FX } from '../fx.js';
+import { isPhone } from '../layout.js';
 import { OrbitalHud } from '../ui/hud.js';
 import * as audio from '../audio.js';
 
@@ -13,8 +14,12 @@ const SAVE_KEY = 'perigee-industries-save';
 const TICK_MS = 2400;
 
 function computeMapRect(vw, vh, view) {
-  const rail = vw <= 1040 ? 68 : 82;
-  const drawer = view === 'map' ? 0 : (vw <= 1040 ? 364 : 430);
+  // The panel sizes live in hud.css, which changes them for small screens.
+  const css = getComputedStyle(document.documentElement);
+  const px = (name) => parseFloat(css.getPropertyValue(name));
+  const gap = px('--og-gap');
+  const rail = px('--og-rail-w') + gap * 2 - 12; // the lane and toasts start 12 in, level with the HUD bars
+  const drawer = view === 'map' ? 0 : px('--og-drawer-w') + gap + 6;
   const w = Math.max(280, vw - rail - drawer);
   return { x: rail, y: 0, w, h: Math.max(260, vh) };
 }
@@ -283,6 +288,14 @@ export class OpsScene extends Phaser.Scene {
     this.pinch = { d, mid };
   }
 
+  // The transit lane shows once a flight has left Earth orbit. On a phone it makes way for an open base.
+  get laneShown() { return this.s.farFlown && !(this.baseView === 'open' && isPhone(this.scale.width, this.scale.height)); }
+
+  onHudMeasured({ underTop, clearTop, clearBottom }) {
+    this.lane.top = underTop;
+    this.base.setClear(clearTop, clearBottom);
+  }
+
   undoBase() {
     const base = this.activeBase();
     if (base && B.undoBlocker(base) === null) B.undoLast(this.s, base);
@@ -292,7 +305,7 @@ export class OpsScene extends Phaser.Scene {
     this.updateGesture();
     this.map.update(delta, this.dayFrac());
     this.base.update(time);
-    this.lane.update(this.s, this.dayFrac(), true);
+    this.lane.update(this.s, this.dayFrac(), this.laneShown);
   }
 
   // ---- base view -------------------------------------------------------

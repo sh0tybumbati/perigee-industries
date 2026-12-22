@@ -7,6 +7,8 @@ import * as audio from '../audio.js';
 import { CHAPTERS, currentChapter, chapterDone, goalProgress } from '../goals.js';
 import { navIconSvg, sparklineSvg, siteSceneSvg } from './svgArt.js';
 import { renderDrawerTab } from './hudPanels.js';
+import { LANE_H } from './lane.js';
+import { isPhone } from '../layout.js';
 
 const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -313,19 +315,19 @@ export class OrbitalHud {
           ${bodyBtns}
           ${baseBtns ? `<span class="og-vsep"></span>${baseBtns}` : ''}
         </div>
-        <div style="display:flex;align-items:center;gap:6px">
+        <div class="og-goal-row">
           ${!step ? `<button class="og-glass og-goal-pill ${sc.goalsOpen ? 'on' : ''}" data-act="toggleGoals" data-hint="View all 7 campaign chapters & rewards.">
             <span class="og-goal-tag">GOAL</span>
             <span class="og-goal-text">${esc(goalText)}</span>
           </button>` : ''}
-          <button class="og-glass og-chip-btn" style="padding:6px 11px" data-act="toggleDrawer" data-hint="Collapse or expand the right control panel.">${sc.view === 'map' ? 'Show Panel' : 'Map Only'}</button>
+          <button class="og-glass og-chip-btn" data-act="toggleDrawer" data-hint="Collapse or expand the right control panel.">${sc.view === 'map' ? 'Show Panel' : 'Map Only'}</button>
         </div>
       </div>`;
 
     // 4. Contextual Floating Map Cards (Base Header Badge, Site Scene, Tutorial Coach, Hint)
     const activeBase = sc.baseView === 'open' ? sc.activeBase() : null;
     const baseBannerHtml = activeBase
-      ? `<div class="og-glass og-base-banner ${s.farFlown ? 'below-lane' : ''}">
+      ? `<div class="og-glass og-base-banner ${sc.laneShown ? 'below-lane' : ''}">
           <span class="t-cyan" style="font-weight:800">${esc(DESTINATIONS[activeBase.site].name)}</span>
           <span class="t-muted">Top-down base grid</span>
           ${activeBase.storm ? `<span class="og-badge warn">DUST STORM · ${activeBase.storm.daysLeft}d</span>` : ''}
@@ -337,7 +339,7 @@ export class OrbitalHud {
     const siteSceneHtml = sceneSvg ? `<div class="og-glass og-site-scene">${sceneSvg}</div>` : '';
 
     const coachHtml = step
-      ? `<div class="og-glass og-coach ${s.farFlown ? 'below-lane' : ''}">
+      ? `<div class="og-glass og-coach ${sc.laneShown ? 'below-lane' : ''}">
           <div class="og-coach-step">TUTORIAL · ${sim.TUTORIAL.indexOf(step) + 1} OF ${sim.TUTORIAL.length}</div>
           <div class="og-coach-title">${esc(step.title)}</div>
           <div class="og-coach-text">${esc(step.text)}</div>
@@ -393,6 +395,20 @@ export class OrbitalHud {
 
     const nextBody = this.el.querySelector('.og-drawer-body');
     if (nextBody && prevTab === sc.tab) nextBody.scrollTop = prevScroll;
+    this.measure();
+  }
+
+  // The top and bottom bars wrap to more rows on narrow screens, so whatever sits under or over them follows their real size.
+  measure() {
+    const root = this.el.querySelector('.og-root');
+    const top = this.el.querySelector('.og-top-bar').getBoundingClientRect().bottom;
+    const bottom = this.el.querySelector('.og-bottom-bar').getBoundingClientRect().top;
+    const underTop = Math.round(isPhone(innerWidth, innerHeight) ? top + 6 : Math.max(64, top + 20));
+    root.style.setProperty('--og-under-top', `${underTop}px`);
+    root.style.setProperty('--og-over-bottom', `${Math.round(innerHeight - bottom)}px`);
+    const banner = this.el.querySelector('.og-base-banner')?.getBoundingClientRect();
+    const lane = this.scene.laneShown ? underTop + LANE_H : 0;
+    this.scene.onHudMeasured({ underTop, clearTop: Math.max(top, lane, banner?.bottom ?? 0) + 6, clearBottom: bottom - 6 });
   }
 
   renderGoalsModal(s) {

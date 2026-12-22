@@ -16,7 +16,7 @@
   --og-red: #fb7185;
   --og-violet: #a78bfa;
   --og-radius: 12px;
-  --og-rail-w: 66px;
+  --og-rail-w: 80px; /* the rail's full width, border and padding included */
   --og-drawer-w: 412px;
   --og-gap: 12px;
   --og-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -52,6 +52,7 @@
   left: var(--og-gap);
   top: var(--og-gap);
   bottom: var(--og-gap);
+  box-sizing: border-box;
   width: var(--og-rail-w);
   border-radius: 14px;
   padding: 8px 6px;
@@ -150,7 +151,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  flex-wrap: wrap; /* on a narrow screen the controls drop to a second row instead of covering the cash */
+  gap: 4px 8px;
   z-index: 28;
   pointer-events: none;
 }
@@ -165,7 +167,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  min-width: 0;
+  flex-shrink: 0;
   flex-wrap: nowrap;
 }
 
@@ -227,7 +229,8 @@
   display: flex;
   align-items: center;
   gap: 3px;
-  flex-shrink: 0;
+  min-width: 0;
+  flex-wrap: wrap;
 }
 
 .og-chip-btn {
@@ -312,12 +315,26 @@
   font-family: inherit;
   font-size: 11px;
   max-width: 420px;
+  min-width: 0;
   transition: border-color 120ms ease, background 120ms ease;
 }
 
 .og-goal-pill:hover, .og-goal-pill.on {
   border-color: rgba(251, 191, 36, 0.65);
   background: rgba(15, 23, 42, 0.92);
+}
+
+.og-goal-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.og-goal-row > .og-chip-btn {
+  padding: 6px 11px;
+  flex-shrink: 0;
 }
 
 .og-goal-tag {
@@ -335,9 +352,10 @@
 }
 
 /* ---- Floating Base Header, Site Scene, Coach, Hint ---------------------------------- */
+/* --og-under-top and --og-over-bottom are measured by hud.js, because the two bars can wrap to more rows. */
 .og-base-banner {
   position: fixed;
-  top: 64px;
+  top: var(--og-under-top, 64px);
   left: calc(var(--og-rail-w) + var(--og-gap) * 2);
   border-radius: 99px;
   padding: 5px 12px;
@@ -349,12 +367,12 @@
 }
 
 .og-base-banner.below-lane {
-  top: 124px;
+  top: calc(var(--og-under-top, 64px) + 60px);
 }
 
 .og-site-scene {
   position: fixed;
-  bottom: 58px;
+  bottom: calc(var(--og-over-bottom, 50px) + 8px);
   left: calc(var(--og-rail-w) + var(--og-gap) * 2);
   border-radius: var(--og-radius);
   padding: 8px 10px 6px;
@@ -363,16 +381,17 @@
 
 .og-coach {
   position: fixed;
-  top: 66px;
+  top: calc(var(--og-under-top, 64px) + 2px);
   left: calc(var(--og-rail-w) + var(--og-gap) * 2);
-  width: 310px;
+  box-sizing: border-box;
+  width: min(338px, calc(100vw - var(--og-rail-w) - var(--og-drawer-w) - var(--og-gap) * 4)); /* stay clear of the panel on small phones */
   border-radius: var(--og-radius);
   padding: 11px 13px;
   border-color: rgba(251, 191, 36, 0.65);
   z-index: 29;
 }
 
-.og-coach.below-lane { top: 126px; }
+.og-coach.below-lane { top: calc(var(--og-under-top, 64px) + 62px); }
 
 .og-coach-step {
   font-size: 9.5px;
@@ -396,7 +415,7 @@
 
 .og-hint {
   position: fixed;
-  bottom: 56px;
+  bottom: calc(var(--og-over-bottom, 50px) + 6px);
   left: calc(var(--og-rail-w) + var(--og-gap) * 2);
   max-width: 520px;
   border-radius: 8px;
@@ -542,6 +561,7 @@
 }
 
 .og-row {
+  box-sizing: border-box;
   width: 100%;
   text-align: left;
   font-family: inherit;
@@ -806,10 +826,14 @@
   .og-spark { display: none; }
 }
 
+@media (max-width: 1200px) {
+  .og-brand, .og-brand + .og-vsep { display: none; }
+}
+
 @media (max-width: 1040px) {
   :root {
     --og-drawer-w: 350px;
-    --og-rail-w: 58px;
+    --og-rail-w: 72px;
     --og-gap: 8px;
   }
 }
@@ -817,7 +841,7 @@
 @media (max-height: 560px) {
   :root {
     --og-drawer-w: 344px;
-    --og-rail-w: 54px;
+    --og-rail-w: 68px;
     --og-gap: 6px;
   }
   .og-nav-btn { width: 44px; padding: 4px 1px; font-size: 8.5px; }
@@ -827,6 +851,13 @@
   .og-drawer-body { padding: 8px 11px; gap: 8px; }
   .og-drawer-foot { padding: 7px 11px 8px; }
   .og-site-scene { display: none; }
+  .og-base-banner { display: none; } /* the grid needs the room, and the panel names the base */
+}
+
+@media (max-height: 384px) {
+  .og-rail { padding: 4px 6px; }
+  .og-rail-group { gap: 1px; }
+  .og-nav-btn { padding: 3px 1px; gap: 2px; }
 }
 
 /* Color helpers */
